@@ -113,8 +113,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Slider(
             value: _speechRate,
             min: 0.25,
-            max: 0.8,
-            divisions: 11,
+            max: 2.0,
+            divisions: 35,
             label: '${(50 + _speechRate * 100).round()}%',
             onChanged: (value) => setState(() => _speechRate = value),
             onChangeEnd: (value) async {

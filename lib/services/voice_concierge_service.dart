@@ -160,6 +160,9 @@ class VoiceConciergeService extends ChangeNotifier {
       'fungua aeye',
       'fungua ai',
       'askoptsam',
+      'askoptsam eye',
+      'askoptsam a eye',
+      'askoptsam ai',
       'ask optsam',
       'ask opt sam',
       'ask op sam',
@@ -181,9 +184,15 @@ class VoiceConciergeService extends ChangeNotifier {
       'opt sam',
     ];
     for (final t in exactOrPrefixTriggers) {
-      if (norm == t || norm.startsWith('$t ')) {
+      if (norm == t || norm.startsWith('$t ') || norm.contains(' $t') || norm.endsWith(' $t')) {
         return true;
       }
+    }
+    // Also wake if the wake word appears anywhere as a standalone token.
+    final tokens = norm.split(' ');
+    for (final t in exactOrPrefixTriggers) {
+      if (t.contains(' ')) continue;
+      if (tokens.contains(t)) return true;
     }
     return false;
   }
@@ -313,6 +322,9 @@ class VoiceConciergeService extends ChangeNotifier {
     // 4. User says they want to ask a question / go to AskOptSam chat
     const askIntentPhrases = [
       'askoptsam',
+      'askoptsam eye',
+      'askoptsam a eye',
+      'askoptsam ai',
       'ask optsam',
       'ask sam',
       'swali',

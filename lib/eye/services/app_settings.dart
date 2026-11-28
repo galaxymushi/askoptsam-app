@@ -127,7 +127,7 @@ class AppSettings extends ChangeNotifier {
   }
 
   Future<void> setSpeechRate(double value) async {
-    _speechRate = value.clamp(0.25, 0.8);
+    _speechRate = value.clamp(0.25, 2.0);
     await _prefs?.setDouble(_speechRateKey, _speechRate);
     notifyListeners();
   }
