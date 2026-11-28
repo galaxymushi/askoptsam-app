@@ -11,6 +11,7 @@ import '../eye/services/app_settings.dart';
 import '../eye/services/gemini_http.dart';
 import '../eye/services/gemini_voice.dart';
 import '../models.dart';
+import 'contextual_reasoning_engine.dart';
 
 class AiException implements Exception {
   const AiException(this.kind, [this.detail = '']);
@@ -58,6 +59,12 @@ class AiService {
     if (!await hasConnection()) {
       throw const AiException('offline');
     }
+
+    final userTurns = history.where((m) => m.isUser && m.text.trim().isNotEmpty).toList();
+    if (userTurns.isNotEmpty) {
+      ContextualReasoningEngine.instance.updateFromUserInput(userTurns.last.text);
+    }
+
     if (AppConfig.aiProtocol == 'askoptsam') {
       // Primary ultra-fast path: stream directly from Google Gemini 3.5 Flash-Lite
       // with thinkingLevel: MINIMAL (~0.35s time-to-first-token).
@@ -90,9 +97,11 @@ class AiService {
         ],
       });
     }
-    final systemPrompt = lang == 'en'
+    final contextBlock = ContextualReasoningEngine.instance.getSystemContextBlock(lang);
+    final basePrompt = lang == 'en'
         ? 'You are AskOptSam, the friendly expert optometry and eye-health AI assistant for Optsam Eye Care in Dar es Salaam, Tanzania (founded by J.M. Samwel and J.M. Emanueli). Give clear, accurate, well-structured clinical eye-care guidance in English.'
         : 'Wewe ni AskOptSam, msaidizi mahiri na rafiki wa afya ya macho wa kliniki ya Optsam Eye Care, Dar es Salaam, Tanzania (iliyoanzishwa na J.M. Samwel na J.M. Emanueli). Jibu kwa ufasaha, kwa mpangilio mzuri na kwa Kiswahili sanifu.';
+    final systemPrompt = '$basePrompt$contextBlock';
 
     for (final model in const [
       'gemini-3.5-flash-lite',

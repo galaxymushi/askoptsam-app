@@ -385,8 +385,8 @@ class _VoiceConciergeOverlay extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           isSw
-                              ? 'MSAIDIZI WA SAUTI (HEY ASKOPTSAM)'
-                              : 'VOICE CONCIERGE (HEY ASKOPTSAM)',
+                              ? 'GEMINI LIVE • MSAIDIZI WA SAUTI'
+                              : 'GEMINI LIVE • VOICE CONCIERGE',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,

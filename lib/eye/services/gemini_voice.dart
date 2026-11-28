@@ -103,8 +103,20 @@ class GeminiVoice {
           ),
         ),
       );
+      final rate = AppSettings.instance.speechRate;
+      if (rate != 1.0) {
+        await setPlaybackRate(rate);
+      }
     } catch (_) {}
     _configured = true;
+  }
+
+  /// Sets audio playback speed for natural, fast voice delivery without pitch distortion.
+  Future<void> setPlaybackRate(double rate) async {
+    try {
+      final clamped = rate.clamp(0.75, 2.0);
+      await _player.setPlaybackRate(clamped);
+    } catch (_) {}
   }
 
   /// Splits [raw] into sentence chunks so the first sentence is synthesized

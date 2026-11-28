@@ -4,6 +4,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../l10n/strings.dart';
 import '../services/app_settings.dart';
+import '../services/camera_motion_tracker.dart';
 import '../services/gemini_service.dart';
 import '../services/haptics.dart';
 import '../services/speech_service.dart';
@@ -36,12 +37,14 @@ class _AskScreenState extends State<AskScreen> {
   void initState() {
     super.initState();
     _initSpeech();
+    CameraMotionTracker.instance.startTracking();
   }
 
   @override
   void dispose() {
     _questionController.dispose();
     _speech.stop();
+    CameraMotionTracker.instance.stopTracking();
     super.dispose();
   }
 

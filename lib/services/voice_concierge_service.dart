@@ -10,6 +10,8 @@ import '../eye/services/app_settings.dart';
 import '../eye/services/gemini_http.dart';
 import '../eye/services/gemini_voice.dart';
 import '../eye/services/speech_service.dart';
+import 'contextual_reasoning_engine.dart';
+import 'gemini_live_service.dart';
 
 enum ConciergeAction {
   openEyeNavigate,
@@ -510,6 +512,7 @@ class VoiceConciergeService extends ChangeNotifier {
     if (!isActive) return;
     final token = ++_sessionToken;
     _cancelListenTimers();
+    GeminiLiveService.instance.interrupt();
     await SpeechService.instance.stop();
     await _listenForUserCommand(token);
   }
@@ -782,8 +785,11 @@ class VoiceConciergeService extends ChangeNotifier {
       _voiceHistory.removeRange(0, 2);
     }
 
+    ContextualReasoningEngine.instance.updateFromUserInput(question);
+    final contextBlock = ContextualReasoningEngine.instance.getSystemContextBlock(lang);
+
     final systemPrompt = lang == 'en'
-        ? 'You are AskOptSam in Live Voice Mode, a warm, caring optometrist '
+        ? 'You are AskOptSam in Live Voice Mode, a warm, caring optometrist and JARVIS-like AI '
             'talking directly by voice to a blind or low-vision person in '
             'Dar es Salaam (Optsam Eye Care, founded by J.M. Samwel and '
             'J.M. Emanueli). Rules for voice conversation:\n'
@@ -791,11 +797,11 @@ class VoiceConciergeService extends ChangeNotifier {
             'sentences ONLY (maximum 45 words). Never use bullet points, '
             'numbered lists, asterisks, or markdown.\n'
             '2. ALWAYS end your reply by asking the user ONE direct, helpful '
-            'follow-up question (like a real doctor or ChatGPT Voice Mode) to '
+            'follow-up question (like a real doctor or JARVIS Voice Mode) to '
             'understand their symptoms better or ask if they want to open '
-            'aEye camera navigation.'
+            'aEye camera navigation.$contextBlock'
         : 'Wewe ni AskOptSam kwenye Hali ya Mazungumzo ya Sauti Moja kwa Moja '
-            '(kama ChatGPT Voice Mode), daktari bingwa na rafiki wa macho '
+            '(kama JARVIS / ChatGPT Voice Mode), daktari bingwa na rafiki wa macho '
             'unayeongea kwa sauti na mtu asiyeona au mwenye uoni hafifu '
             '(Optsam Eye Care, Dar es Salaam). Kanuni za sauti:\n'
             '1. Jibu kwa ufupi na kwa lugha ya kuongea: sentensi 2 hadi 3 '
@@ -803,7 +809,7 @@ class VoiceConciergeService extends ChangeNotifier {
             'wala markdown.\n'
             '2. LAZIMA umalizie kila jibu kwa kumuuliza mtumiaji SWALI MOJA '
             'la moja kwa moja (kama daktari halisi anavyododosa dalili au '
-            'kumuuliza kama anataka kufungua kamera ya aEye).';
+            'kumuuliza kama anataka kufungua kamera ya aEye).$contextBlock';
 
     for (final model in const [
       'gemini-3.5-flash-lite',

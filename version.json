@@ -1,8 +1,8 @@
 {
-  "version": "2.4.19",
-  "tagName": "v2.4.19",
-  "title": "AskOptSam v2.4.19 (Pure Gemini Voice, ChatGPT-Style Voice Mode & Precision aEye Wake)",
-  "notes": "Sauti asilia ya Gemini AI pekee isiyokatika wala kubadilika kuwa ya roboti, mazungumzo ya sauti ya moja kwa moja yanayouliza maswali kama daktari (ChatGPT Voice Mode + Barge-In), na kuamka kwa usahihi pale tu unapoita 'Eye' / 'aEye' / 'AskOptSam' bila kujiwasha ovyo.",
-  "downloadUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/download/v2.4.19/app-release.apk",
+  "version": "2.4.20",
+  "tagName": "v2.4.20",
+  "title": "AskOptSam v2.4.20 (Gemini Live WebSocket, Camera Motion Tracking & JARVIS Contextual Reasoning)",
+  "notes": "Kasi ya papo kwa papo ya Gemini Live (Bidi WebSocket) yenye sauti ya asili ya Gemini bila kusubiri, utambuzi wa mwelekeo wa kamera (Kushoto, Kulia, Juu, Chini), na akili ya muktadha inayotabiri mahitaji ya mtumiaji (JARVIS Mode).",
+  "downloadUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/download/v2.4.20/app-release.apk",
   "pageUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/latest"
 }

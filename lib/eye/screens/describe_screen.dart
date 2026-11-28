@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../services/app_settings.dart';
+import '../services/camera_motion_tracker.dart';
 import '../services/gemini_service.dart';
+import '../../services/contextual_reasoning_engine.dart';
 import '../services/haptics.dart';
 import '../services/speech_service.dart';
 import '../widgets/accessible_scaffold.dart';
@@ -41,8 +43,15 @@ class _DescribeScreenState extends State<DescribeScreen> {
   Timer? _autoTimer;
 
   @override
+  void initState() {
+    super.initState();
+    CameraMotionTracker.instance.startTracking();
+  }
+
+  @override
   void dispose() {
     _autoTimer?.cancel();
+    CameraMotionTracker.instance.stopTracking();
     super.dispose();
   }
 
@@ -83,8 +92,19 @@ class _DescribeScreenState extends State<DescribeScreen> {
           _description = text;
           _busy = false;
         });
+
+        final isLow = GeminiService.indicatesLowLight(text);
+        final detectedHazard = (text.contains('SIMAMA!') || text.contains('STOP!'))
+            ? 'Immediate Obstacle'
+            : null;
+        ContextualReasoningEngine.instance.updateFromVisualObservation(
+          sceneSummary: text,
+          isLowLight: isLow,
+          detectedHazard: detectedHazard,
+        );
+
         // Auto-turn on flashlight if the AI detects a dark room/path
-        if (!_torch && GeminiService.indicatesLowLight(text)) {
+        if (!_torch && isLow) {
           unawaited(_toggleTorch());
         }
         SpeechService.instance.isEyeTabActive = true;

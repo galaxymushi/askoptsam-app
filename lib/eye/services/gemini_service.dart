@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../l10n/strings.dart';
 import 'app_settings.dart';
+import 'camera_motion_tracker.dart';
 import 'gemini_http.dart';
 import 'gemini_voice.dart';
 
@@ -69,6 +70,22 @@ class GeminiService {
     }
   }
 
+  static bool isCameraMovementQuery(String query) {
+    final q = query.toLowerCase().trim();
+    return q.contains('camera') ||
+        q.contains('kamera') ||
+        q.contains('movement') ||
+        q.contains('moving') ||
+        q.contains('moved') ||
+        q.contains('inamove') ||
+        q.contains('kusogea') ||
+        q.contains('kusogezwa') ||
+        q.contains('inaenda wapi') ||
+        q.contains('mwelekeo') ||
+        q.contains('field of view') ||
+        q.contains('uwanja wa maono');
+  }
+
   static Future<AiResult> describeScene(
     Uint8List jpegBytes, {
     List<String> previousDescriptions = const [],
@@ -85,8 +102,15 @@ class GeminiService {
         ? ''
         : '\n\nThe user is specifically looking for: "${targetObject.trim()}". '
             'Prioritize locating it with clock direction and step distance.';
+
+    final motionState = CameraMotionTracker.instance.currentState;
+    final langStr = AppSettings.instance.language == AppLanguage.en ? 'en' : 'sw';
+    final motionBlock = motionState.isMoving
+        ? '\n\n[Real-time Camera Sensor Telemetry: ${motionState.describe(lang: langStr)} | Direction: ${motionState.direction.name} | MotionSource: ${motionState.source.name}]'
+        : '';
+
     return _vision(
-      '$describePrompt$_languageRule$targetBlock$memoryBlock',
+      '$describePrompt$_languageRule$targetBlock$memoryBlock$motionBlock',
       jpegBytes,
       maxTokens: 320,
       onPartialText: onPartialText,
@@ -119,13 +143,40 @@ class GeminiService {
     Uint8List jpegBytes,
     String question, {
     ValueChanged<String>? onPartialText,
-  }) =>
-      _vision(
-        '$askPrompt$_languageRule\n\nQuestion: ${question.trim()}',
-        jpegBytes,
-        maxTokens: 400,
-        onPartialText: onPartialText,
-      );
+  }) {
+    final motionState = CameraMotionTracker.instance.currentState;
+    final langStr = AppSettings.instance.language == AppLanguage.en ? 'en' : 'sw';
+    final isCamQuery = isCameraMovementQuery(question);
+
+    final motionTelemetry =
+        '\n\n[Camera & Sensor Real-Time Telemetry:\n'
+        '• Physical Motion State: ${motionState.describe(lang: langStr)}\n'
+        '• Camera Move Direction: ${motionState.direction.name}\n'
+        '• Source: ${motionState.source.name}\n'
+        '• Scene FOV Motion Detected: ${motionState.hasSceneMotion}\n'
+        '• Angular Velocity: ${motionState.angularVelocity.toStringAsFixed(2)} rad/s\n'
+        '• Accelerometer: ${motionState.linearAcceleration.toStringAsFixed(2)} m/s²]';
+
+    final cameraInstruction = isCamQuery
+        ? (langStr == 'en'
+            ? '\n\nNOTE: The user is specifically asking what happened with the camera. '
+                'State the directional camera change (e.g., "The camera has moved towards the left", '
+                '"The camera has moved towards the right", "The camera has tilted upward", or '
+                '"The camera has tilted downward") and whether movement within the field of view is detected, '
+                'supported strictly by the visual information and sensor telemetry.'
+            : '\n\nANGALIZO: Mtumiaji anauliza kile kinachotokea kwenye kamera au mwelekeo wake. '
+                'Eleza waziwazi mwelekeo wa kamera (kama vile "Kamera imegeukia upande wa kushoto", '
+                '"Kamera imegeukia upande wa kulia", "Kamera imeinuliwa juu", au '
+                '"Kamera imeelekezwa chini") na iwapo kuna mwendo unaoonekana ndani ya uwanja wa maono.')
+        : '';
+
+    return _vision(
+      '$askPrompt$_languageRule$motionTelemetry$cameraInstruction\n\nQuestion: ${question.trim()}',
+      jpegBytes,
+      maxTokens: 400,
+      onPartialText: onPartialText,
+    );
+  }
 
   static Future<AiResult> _vision(
     String prompt,
