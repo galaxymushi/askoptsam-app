@@ -2,6 +2,13 @@
 
 All notable changes to **AskOptSam** are documented in this file.
 
+## [2.4.23] - 2026-11-30
+
+### Changed
+- **Donation tile** in Settings: replaced the heart icon with a clean email icon and made tapping it open the email client directly (mailto:optsamtz@gmail.com) so users can reach out with one tap.
+- **Voice startup speed**: TTS prefetch now triggers earlier (lowered thresholds in chat and aEye streaming) so speech begins sooner after text starts appearing.
+- Maktaba refresh from v2.4.22 retained.
+
 ## [2.4.22] - 2026-11-30
 
 ### Changed

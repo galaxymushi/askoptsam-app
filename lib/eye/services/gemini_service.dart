@@ -382,8 +382,9 @@ class GeminiService {
           final current = accumulated.toString().trim();
           onPartialText(current);
           if (!prefetched &&
-              current.length >= 28 &&
-              RegExp(r'[.!?]\s').hasMatch(current)) {
+              current.length >= 22 &&
+               (RegExp(r'[.!?]\s').hasMatch(current) ||
+                current.length >= 40)) {
             prefetched = true;
             GeminiVoice.instance.prefetchFirstSentence(current);
           }

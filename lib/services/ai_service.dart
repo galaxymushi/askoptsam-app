@@ -180,8 +180,9 @@ class AiService {
                         accumulated.write(chunk);
                         yield chunk;
                         if (!prefetchedVoice &&
-                            accumulated.length >= 35 &&
-                            RegExp(r'[.!?]\s').hasMatch(accumulated.toString())) {
+                            accumulated.length >= 25 &&
+                            (RegExp(r'[.!?]\s').hasMatch(accumulated.toString()) ||
+                             accumulated.length >= 45)) {
                           prefetchedVoice = true;
                           GeminiVoice.instance.prefetchFirstSentence(
                             accumulated.toString(),

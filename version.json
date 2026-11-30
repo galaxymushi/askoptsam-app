@@ -1,8 +1,8 @@
 {
-  "version": "2.4.22",
-  "tagName": "v2.4.22",
-  "title": "AskOptSam v2.4.22 (Maktaba Refreshed — Blue Light Evidence, Myopia Control & SLT Laser)",
-  "notes": "Maktaba imesasishwa kwa ushahidi wa kisasa (2025-2026): makala ya mwanga wa bluu imerekebishwa (hakuna ushahidi wa skrini kuharibu macho, miwani ya bluu haipunguzi uchovu), myopia ya watoto imeongezwa tiba za kisasa (atropine dozi ndogo, orthokeratology, MiSight), na glaucoma imeongezwa laser ya SLT kama tiba ya kwanza.",
-  "downloadUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/download/v2.4.22/AskOptSam-v2.4.22.apk",
+  "version": "2.4.23",
+  "tagName": "v2.4.23",
+  "title": "AskOptSam v2.4.23 (Donation Tile, Voice Startup Speed & Maktaba Refresh)",
+  "notes": "Mwongozo wa sauti unanza kusoma haraka (prefetch imoboreshwa), tile ya mchango (Donation) imerekebishwa kuwa na icon safi na kufungua email moja kwa moja, na Maktaba imesasishwa na ushahidi wa kisasa.",
+  "downloadUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/download/v2.4.23/AskOptSam-v2.4.23.apk",
   "pageUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/latest"
 }

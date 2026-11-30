@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 import 'about_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'language_screen.dart';
 import 'notifications_screen.dart';
 import 'privacy_screen.dart';
@@ -125,27 +125,18 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => open(const AboutScreen()),
             ),
             SettingsTile(
-              icon: Icons.favorite_rounded,
-              iconColor: const Color(0xFFE91E63),
+              icon: Icons.email_rounded,
+              iconColor: AppColors.primary,
               title: t.get('donation'),
               subtitle: 'optsamtz@gmail.com',
               onTap: () async {
-                await Clipboard.setData(
-                  const ClipboardData(text: 'optsamtz@gmail.com'),
+                final target = Uri(
+                  scheme: 'mailto',
+                  path: 'optsamtz@gmail.com',
+                  query:
+                      'subject=${Uri.encodeComponent('Support / Donation - AskOptSam')}',
                 );
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(t.get('donationToast')),
-                      behavior: SnackBarBehavior.floating,
-                      action: SnackBarAction(
-                        label: 'OK',
-                        textColor: Colors.white,
-                        onPressed: () {},
-                      ),
-                    ),
-                  );
-                }
+                await launchUrl(target, mode: LaunchMode.externalApplication);
               },
             ),
             const SizedBox(height: 18),
