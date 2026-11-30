@@ -16,6 +16,10 @@ import 'gemini_live_service.dart';
 enum ConciergeAction {
   openEyeNavigate,
   openEyeRead,
+  openEyeAsk,
+  openChat,
+  openLibrary,
+  openSettings,
   promptForQuestion,
   askQuestion,
   stop,
@@ -41,6 +45,10 @@ abstract class ConciergeNavigator {
   String get currentLanguage;
   Future<void> onOpenEyeNavigate({String? targetObject});
   Future<void> onOpenEyeRead();
+  Future<void> onOpenEyeAsk() async {}
+  Future<void> onOpenChat() async {}
+  Future<void> onOpenLibrary() async {}
+  Future<void> onOpenSettings() async {}
   Future<void> onAskQuestion(String question, {String? precomputedReply});
 }
 
@@ -146,6 +154,7 @@ class VoiceConciergeService extends ChangeNotifier {
       'ai',
       'a i',
       'aye',
+      'ayi',
       'hai',
       'hey eye',
       'hey aeye',
@@ -158,6 +167,8 @@ class VoiceConciergeService extends ChangeNotifier {
       'amka aeye',
       'amka ai',
       'fungua aeye',
+      'fungua a eye',
+      'fungua eye',
       'fungua ai',
       'askoptsam',
       'askoptsam eye',
@@ -169,6 +180,9 @@ class VoiceConciergeService extends ChangeNotifier {
       'ask of sam',
       'ask up sam',
       'ask obsam',
+      'askop sam',
+      'askob sam',
+      'askot sam',
       'ask option',
       'asko sam',
       'ask sam',
@@ -182,6 +196,8 @@ class VoiceConciergeService extends ChangeNotifier {
       'amka askoptsam',
       'optsam',
       'opt sam',
+      'opsam',
+      'obsam',
     ];
     for (final t in exactOrPrefixTriggers) {
       if (norm == t || norm.startsWith('$t ') || norm.contains(' $t') || norm.endsWith(' $t')) {
@@ -202,7 +218,7 @@ class VoiceConciergeService extends ChangeNotifier {
   static String stripWakePrefix(String raw) {
     var norm = raw.trim();
     final pattern = RegExp(
-      r'^(?:hey\s+|habari\s+|amka\s+)?(?:ask\s*(?:optsam|opt\s*sam|op\s*sam|of\s*sam|up\s*sam|obsam|option|sam)|optsam|opt\s*sam|a\s*eye|aeye|eye|a\s*i|ai|aye|hai|sam)\b[,.\s]*',
+      r'^(?:hey\s+|habari\s+|amka\s+|samahani\s+)?(?:ask\s*(?:optsam|opt\s*sam|op\s*sam|of\s*sam|up\s*sam|obsam|option|sam)|askop\s*sam|askob\s*sam|askot\s*sam|optsam|opt\s*sam|opsam|obsam|a\s*eye|aeye|eye|a\s*i|ai|aye|ayi|hai|sam)\b[,.\s]*',
       caseSensitive: false,
     );
     norm = norm.replaceFirst(pattern, '').trim();
@@ -252,8 +268,24 @@ class VoiceConciergeService extends ChangeNotifier {
       'read text',
     ];
     for (final kw in readKeywords) {
-      if (norm == kw || norm.startsWith('$kw ')) {
+      if (norm == kw ||
+          norm.startsWith('$kw ') ||
+          norm.endsWith(' $kw') ||
+          norm.contains(' $kw ')) {
         return const ConciergeDecision(ConciergeAction.openEyeRead);
+      }
+    }
+
+    // 2.3 Ask camera about something ("uliza kamera", "ask camera")
+    const askCameraPhrases = [
+      'uliza kamera',
+      'ask camera',
+      'angalia na ujibu',
+      'piga picha ujibu',
+    ];
+    for (final phrase in askCameraPhrases) {
+      if (norm == phrase || norm.contains(phrase)) {
+        return const ConciergeDecision(ConciergeAction.openEyeAsk);
       }
     }
 
@@ -273,13 +305,14 @@ class VoiceConciergeService extends ChangeNotifier {
     }
 
     // 3. Navigate / Describe scene with aEye camera
-    const eyeKeywords = [
+    const eyeExactKeywords = [
       'aeye',
       'a eye',
       'eye',
       'ai',
       'a i',
       'aye',
+      'ayi',
       'ai ya macho',
       'kamera',
       'camera',
@@ -297,21 +330,102 @@ class VoiceConciergeService extends ChangeNotifier {
       'guide me',
       'mazingira',
     ];
-    for (final kw in eyeKeywords) {
-      if (norm == kw ||
-          norm.contains('kwenda aeye') ||
-          norm.contains('kwenda ai') ||
-          norm.contains('fungua aeye') ||
-          norm.contains('fungua ai') ||
-          norm.contains('open aeye') ||
-          norm.contains('open eye') ||
-          norm.contains('open camera') ||
-          norm.contains('fungua kamera') ||
-          norm.contains('niongoze') ||
-          norm.contains('navigate') ||
-          norm.contains('elezea mazingira') ||
-          norm.contains('describe scene')) {
+    const eyeContainsPhrases = [
+      'kwenda aeye',
+      'kwenda a eye',
+      'kwenda eye',
+      'kwenda ai',
+      'nenda aeye',
+      'nenda a eye',
+      'nenda eye',
+      'nenda ai',
+      'nipeleke aeye',
+      'nipeleke a eye',
+      'nipeleke eye',
+      'peleka aeye',
+      'peleka eye',
+      'fungua aeye',
+      'fungua a eye',
+      'fungua eye',
+      'fungua ai',
+      'open aeye',
+      'open a eye',
+      'open eye',
+      'open camera',
+      'fungua kamera',
+      'niongoze',
+      'navigate',
+      'elezea mazingira',
+      'describe scene',
+      'nataka aeye',
+      'niweke aeye',
+    ];
+    for (final phrase in eyeContainsPhrases) {
+      if (norm.contains(phrase)) {
         return const ConciergeDecision(ConciergeAction.openEyeNavigate);
+      }
+    }
+    for (final kw in eyeExactKeywords) {
+      if (norm == kw ||
+          norm.startsWith('$kw ') ||
+          norm.endsWith(' $kw') ||
+          norm.contains(' $kw ')) {
+        return const ConciergeDecision(ConciergeAction.openEyeNavigate);
+      }
+    }
+
+    // 3.5 Open settings
+    const settingsPhrases = [
+      'mipangilio',
+      'fungua mipangilio',
+      'nenda mipangilio',
+      'nipeleke mipangilio',
+      'settings',
+      'open settings',
+      'go to settings',
+    ];
+    for (final phrase in settingsPhrases) {
+      if (norm == phrase || norm.contains(phrase)) {
+        return const ConciergeDecision(ConciergeAction.openSettings);
+      }
+    }
+
+    // 3.6 Open library / articles
+    const libraryPhrases = [
+      'makala',
+      'maktaba',
+      'fungua maktaba',
+      'fungua makala',
+      'nenda maktaba',
+      'nipeleke maktaba',
+      'library',
+      'open library',
+      'articles',
+      'health library',
+    ];
+    for (final phrase in libraryPhrases) {
+      if (norm == phrase || norm.contains(phrase)) {
+        return const ConciergeDecision(ConciergeAction.openLibrary);
+      }
+    }
+
+    // 3.7 Open chat screen / home
+    const chatPhrases = [
+      'mazungumzo',
+      'chati',
+      'fungua mazungumzo',
+      'nenda mazungumzo',
+      'nipeleke mazungumzo',
+      'rudi mazungumzo',
+      'nyumbani',
+      'home',
+      'chat',
+      'open chat',
+      'go home',
+    ];
+    for (final phrase in chatPhrases) {
+      if (norm == phrase || norm.contains(phrase)) {
+        return const ConciergeDecision(ConciergeAction.openChat);
       }
     }
 
@@ -579,7 +693,16 @@ class VoiceConciergeService extends ChangeNotifier {
               _speech.stop();
             } catch (_) {}
             final remainder = stripWakePrefix(words);
-            if (remainder.split(' ').length >= 2 && result.finalResult) {
+            final remainderDecision = remainder.isNotEmpty
+                ? classifyCommand(remainder)
+                : const ConciergeDecision(ConciergeAction.unknown);
+            final isDirectAction =
+                remainderDecision.action == ConciergeAction.openEyeNavigate ||
+                remainderDecision.action == ConciergeAction.openEyeRead ||
+                remainderDecision.action == ConciergeAction.openEyeAsk ||
+                remainderDecision.action == ConciergeAction.openSettings;
+            if (isDirectAction ||
+                (remainder.split(' ').length >= 2 && result.finalResult)) {
               unawaited(handleSpokenCommand(remainder));
             } else {
               unawaited(triggerWake(reason: 'voice_wake'));
@@ -587,8 +710,18 @@ class VoiceConciergeService extends ChangeNotifier {
           }
         },
       );
+      // Watchdog: if Android SpeechRecognizer silently drops without onStatus/onError,
+      // reset _passiveListening after 35s so wake-word listening never dies.
+      _passiveRestartTimer?.cancel();
+      _passiveRestartTimer = Timer(const Duration(seconds: 35), () {
+        if (state.value == ConciergeState.idle && _passiveListening) {
+          _passiveListening = false;
+          _schedulePassiveWakeListening();
+        }
+      });
     } catch (_) {
       _passiveListening = false;
+      _schedulePassiveWakeListening();
     }
   }
 
@@ -783,9 +916,69 @@ class VoiceConciergeService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Extracts an optional `[ACTION:...]` tag emitted by the LLM from [reply]
+  /// and returns the cleaned spoken text plus the parsed [ConciergeDecision].
+  static ({String spokenText, ConciergeDecision? action}) extractActionFromReply(
+    String reply,
+  ) {
+    final match = RegExp(
+      r'\[ACTION:([A-Z_]+)(?::([^\]]+))?\]\s*$',
+      caseSensitive: false,
+    ).firstMatch(reply.trim());
+    if (match == null) {
+      return (spokenText: reply.trim(), action: null);
+    }
+    final spoken = reply.substring(0, match.start).trim();
+    final kind = (match.group(1) ?? '').toUpperCase();
+    final arg = match.group(2)?.trim();
+    switch (kind) {
+      case 'OPEN_EYE_NAVIGATE':
+        return (
+          spokenText: spoken,
+          action: const ConciergeDecision(ConciergeAction.openEyeNavigate),
+        );
+      case 'OPEN_EYE_READ':
+        return (
+          spokenText: spoken,
+          action: const ConciergeDecision(ConciergeAction.openEyeRead),
+        );
+      case 'OPEN_EYE_ASK':
+        return (
+          spokenText: spoken,
+          action: const ConciergeDecision(ConciergeAction.openEyeAsk),
+        );
+      case 'OPEN_SETTINGS':
+        return (
+          spokenText: spoken,
+          action: const ConciergeDecision(ConciergeAction.openSettings),
+        );
+      case 'OPEN_LIBRARY':
+        return (
+          spokenText: spoken,
+          action: const ConciergeDecision(ConciergeAction.openLibrary),
+        );
+      case 'OPEN_CHAT':
+        return (
+          spokenText: spoken,
+          action: const ConciergeDecision(ConciergeAction.openChat),
+        );
+      case 'FIND':
+        return (
+          spokenText: spoken,
+          action: ConciergeDecision(
+            ConciergeAction.openEyeNavigate,
+            targetObject: (arg != null && arg.isNotEmpty) ? arg : null,
+          ),
+        );
+      default:
+        return (spokenText: spoken, action: null);
+    }
+  }
+
   /// Generates a fast (~0.8s), natural 2-3 sentence ChatGPT-style spoken
   /// optometrist response that always ends with a direct follow-up question
-  /// for the blind/low-vision user.
+  /// for the blind/low-vision user (or emits an `[ACTION:...]` tag when the
+  /// user wants the app to act).
   Future<String?> _generateFastVoiceReply(String question, String lang) async {
     _voiceHistory.add({
       'role': 'user',
@@ -808,10 +1001,15 @@ class VoiceConciergeService extends ChangeNotifier {
             '1. Keep your reply brief and natural for speech: 2 to 3 short '
             'sentences ONLY (maximum 45 words). Never use bullet points, '
             'numbered lists, asterisks, or markdown.\n'
-            '2. ALWAYS end your reply by asking the user ONE direct, helpful '
-            'follow-up question (like a real doctor or JARVIS Voice Mode) to '
-            'understand their symptoms better or ask if they want to open '
-            'aEye camera navigation.$contextBlock'
+            '2. If the user asks you to open the camera/aEye, guide them, read text, '
+            'find an object, or inspect something with the camera, OR if they say '
+            'they cannot see and need visual help now, briefly confirm and append '
+            'EXACTLY ONE tag at the very end: [ACTION:OPEN_EYE_NAVIGATE], '
+            '[ACTION:OPEN_EYE_READ], [ACTION:OPEN_EYE_ASK], [ACTION:FIND:object], '
+            '[ACTION:OPEN_LIBRARY], [ACTION:OPEN_CHAT], '
+            'or [ACTION:OPEN_SETTINGS].\n'
+            '3. Otherwise, ALWAYS end your reply by asking the user ONE direct, helpful '
+            'follow-up question (like a real doctor or JARVIS Voice Mode).$contextBlock'
         : 'Wewe ni AskOptSam kwenye Hali ya Mazungumzo ya Sauti Moja kwa Moja '
             '(kama JARVIS / ChatGPT Voice Mode), daktari bingwa na rafiki wa macho '
             'unayeongea kwa sauti na mtu asiyeona au mwenye uoni hafifu '
@@ -819,9 +1017,15 @@ class VoiceConciergeService extends ChangeNotifier {
             '1. Jibu kwa ufupi na kwa lugha ya kuongea: sentensi 2 hadi 3 '
             'fupi TU (isizidi maneno 45). Usitumie orodha, alama za nyota, '
             'wala markdown.\n'
-            '2. LAZIMA umalizie kila jibu kwa kumuuliza mtumiaji SWALI MOJA '
-            'la moja kwa moja (kama daktari halisi anavyododosa dalili au '
-            'kumuuliza kama anataka kufungua kamera ya aEye).$contextBlock';
+            '2. Kama mtumiaji anaomba kufungua kamera/aEye, kuelekezwa njia, kusoma '
+            'maandishi, kutafuta kitu, kuangalia kitu kwenye kamera, au anasema '
+            'haoni na anahitaji msaada wa kuona sasa hivi, thibitisha kwa ufupi '
+            'na uweke tagi MOJA TU mwishoni kabisa: [ACTION:OPEN_EYE_NAVIGATE], '
+            '[ACTION:OPEN_EYE_READ], [ACTION:OPEN_EYE_ASK], [ACTION:FIND:kitu], '
+            '[ACTION:OPEN_LIBRARY], [ACTION:OPEN_CHAT], '
+            'au [ACTION:OPEN_SETTINGS].\n'
+            '3. Vinginevyo, LAZIMA umalizie jibu kwa kumuuliza mtumiaji SWALI MOJA '
+            'la moja kwa moja (kama daktari halisi au JARVIS).$contextBlock';
 
     for (final model in const [
       'gemini-3.5-flash-lite',
@@ -941,6 +1145,54 @@ class VoiceConciergeService extends ChangeNotifier {
         await _navigator?.onOpenEyeRead();
         break;
 
+      case ConciergeAction.openEyeAsk:
+        _awaitingDirectQuestion = false;
+        final msg = lang == 'en'
+            ? 'Opening aEye camera Q&A now.'
+            : 'Inafungua kamera ya kuuliza swali sasa.';
+        statusMessage.value = msg;
+        state.value = ConciergeState.idle;
+        notifyListeners();
+        HapticFeedback.mediumImpact();
+        await _navigator?.onOpenEyeAsk();
+        break;
+
+      case ConciergeAction.openSettings:
+        _awaitingDirectQuestion = false;
+        final msg = lang == 'en'
+            ? 'Opening settings.'
+            : 'Inafungua mipangilio.';
+        statusMessage.value = msg;
+        state.value = ConciergeState.idle;
+        notifyListeners();
+        HapticFeedback.mediumImpact();
+        await _navigator?.onOpenSettings();
+        break;
+
+      case ConciergeAction.openLibrary:
+        _awaitingDirectQuestion = false;
+        final msg = lang == 'en'
+            ? 'Opening health library.'
+            : 'Inafungua maktaba ya afya ya macho.';
+        statusMessage.value = msg;
+        state.value = ConciergeState.idle;
+        notifyListeners();
+        HapticFeedback.mediumImpact();
+        await _navigator?.onOpenLibrary();
+        break;
+
+      case ConciergeAction.openChat:
+        _awaitingDirectQuestion = false;
+        final msg = lang == 'en'
+            ? 'Opening main chat.'
+            : 'Inafungua mazungumzo.';
+        statusMessage.value = msg;
+        state.value = ConciergeState.idle;
+        notifyListeners();
+        HapticFeedback.mediumImpact();
+        await _navigator?.onOpenChat();
+        break;
+
       case ConciergeAction.promptForQuestion:
         _awaitingDirectQuestion = true;
         final prompt = askPromptFor(lang);
@@ -967,15 +1219,50 @@ class VoiceConciergeService extends ChangeNotifier {
         if (token != _sessionToken) return;
 
         if (fastReply != null && fastReply.isNotEmpty) {
+          final parsed = extractActionFromReply(fastReply);
+          final spokenReply =
+              parsed.spokenText.isNotEmpty ? parsed.spokenText : fastReply;
           unawaited(
-            _navigator?.onAskQuestion(q, precomputedReply: fastReply),
+            _navigator?.onAskQuestion(q, precomputedReply: spokenReply),
           );
           state.value = ConciergeState.speaking;
-          statusMessage.value = fastReply;
+          statusMessage.value = spokenReply;
           notifyListeners();
 
-          await _speakAndWait(fastReply, token);
+          await _speakAndWait(spokenReply, token);
           if (token != _sessionToken) return;
+
+          final pendingAction = parsed.action;
+          if (pendingAction != null) {
+            state.value = ConciergeState.idle;
+            notifyListeners();
+            HapticFeedback.mediumImpact();
+            switch (pendingAction.action) {
+              case ConciergeAction.openEyeNavigate:
+                await _navigator?.onOpenEyeNavigate(
+                  targetObject: pendingAction.targetObject,
+                );
+                break;
+              case ConciergeAction.openEyeRead:
+                await _navigator?.onOpenEyeRead();
+                break;
+              case ConciergeAction.openEyeAsk:
+                await _navigator?.onOpenEyeAsk();
+                break;
+              case ConciergeAction.openSettings:
+                await _navigator?.onOpenSettings();
+                break;
+              case ConciergeAction.openLibrary:
+                await _navigator?.onOpenLibrary();
+                break;
+              case ConciergeAction.openChat:
+                await _navigator?.onOpenChat();
+                break;
+              default:
+                break;
+            }
+            return;
+          }
 
           // Immediately listen for the user's answer to the AI's question!
           await _listenForUserCommand(token);

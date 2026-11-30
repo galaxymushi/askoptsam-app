@@ -1,8 +1,8 @@
 {
-  "version": "2.4.20",
-  "tagName": "v2.4.20",
-  "title": "AskOptSam v2.4.20 (Gemini Live WebSocket, Camera Motion Tracking & JARVIS Contextual Reasoning)",
-  "notes": "Kasi ya papo kwa papo ya Gemini Live (Bidi WebSocket) yenye sauti ya asili ya Gemini bila kusubiri, utambuzi wa mwelekeo wa kamera (Kushoto, Kulia, Juu, Chini), na akili ya muktadha inayotabiri mahitaji ya mtumiaji (JARVIS Mode).",
-  "downloadUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/download/v2.4.20/app-release.apk",
+  "version": "2.4.21",
+  "tagName": "v2.4.21",
+  "title": "AskOptSam v2.4.21 (Voice Concierge, aEye Voice Bar & Screen-Restructured UI)",
+  "notes": "Mwongozo wa sauti wa kiganjazi (Voice Concierge) unaorudia maswali papo kwa papo, kitufe cha sauti kipya cha aEye (Eye Voice Bar) kinachoruhusu kuendesha kamera bila kugusa skrini, UI mpya iliyopangwa upya, na masaa 25-200 ya kasi ya sauti kwa watumiaji wasioona.",
+  "downloadUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/download/v2.4.21/AskOptSam-v2.4.21.apk",
   "pageUrl": "https://github.com/galaxymushi/askoptsam-eye/releases/latest"
 }

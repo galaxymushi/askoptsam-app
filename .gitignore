@@ -15,6 +15,10 @@ build/
 .firebase/
 android/app/google-services.json
 
+# Release binaries are published as GitHub release assets, never committed
+*.apk
+*.apk.sha1
+
 # OS noise
 .DS_Store
 Thumbs.db

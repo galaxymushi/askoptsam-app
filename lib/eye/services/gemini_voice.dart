@@ -56,6 +56,7 @@ class GeminiVoice {
       StreamController<void>.broadcast();
   bool _configured = false;
   int _activeRunId = 0;
+  double _playbackRate = 1.0;
 
   Stream<void> get onComplete => _completionController.stream;
 
@@ -103,7 +104,8 @@ class GeminiVoice {
           ),
         ),
       );
-      final rate = AppSettings.instance.speechRate;
+      final rate = (0.5 + AppSettings.instance.speechRate).clamp(0.75, 2.5);
+      _playbackRate = rate;
       if (rate != 1.0) {
         await setPlaybackRate(rate);
       }
@@ -113,9 +115,9 @@ class GeminiVoice {
 
   /// Sets audio playback speed for natural, fast voice delivery without pitch distortion.
   Future<void> setPlaybackRate(double rate) async {
+    _playbackRate = rate.clamp(0.75, 2.5);
     try {
-      final clamped = rate.clamp(0.75, 2.0);
-      await _player.setPlaybackRate(clamped);
+      await _player.setPlaybackRate(_playbackRate);
     } catch (_) {}
   }
 
@@ -305,12 +307,18 @@ class GeminiVoice {
           'GeminiVoice: playing ${wav.length} bytes from ${file.path}',
         );
         await _player.play(DeviceFileSource(file.path));
+        if (_playbackRate != 1.0) {
+          await _player.setPlaybackRate(_playbackRate);
+        }
         return true;
       } catch (fileErr) {
         debugPrint('GeminiVoice: file playback fallback to BytesSource: $fileErr');
       }
     }
     await _player.play(BytesSource(wav));
+    if (_playbackRate != 1.0) {
+      await _player.setPlaybackRate(_playbackRate);
+    }
     return true;
   }
 

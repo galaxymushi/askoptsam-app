@@ -10,7 +10,10 @@ import '../widgets/accessible_scaffold.dart';
 import '../widgets/camera_shell.dart';
 import '../widgets/eye_camera.dart';
 import '../widgets/eye_ui.dart';
+import '../widgets/eye_voice_bar.dart';
 import '../widgets/semantic_control.dart';
+import 'ask_screen.dart';
+import 'describe_screen.dart';
 import 'settings_screen.dart';
 
 class ReadScreen extends StatefulWidget {
@@ -98,6 +101,102 @@ class _ReadScreenState extends State<ReadScreen> {
       if (mounted) setState(() => _torch = !_torch);
     } catch (_) {
       if (mounted) setState(() => _error = s.noFlash);
+    }
+  }
+
+  Future<void> _handleVoiceIntent(EyeVoiceIntent intent) async {
+    final s = S.of(context);
+    switch (intent.type) {
+      case EyeVoiceIntentType.read:
+        await _read();
+        break;
+      case EyeVoiceIntentType.repeat:
+        if (_text != null) {
+          await SpeechService.instance.speak(_text!, force: true);
+        } else {
+          await _read();
+        }
+        break;
+      case EyeVoiceIntentType.torchOn:
+        if (!_torch) await _toggleTorch();
+        await SpeechService.instance.speak(
+          s.pick('Tochi imewashwa.', 'Flashlight is on.'),
+          force: true,
+        );
+        break;
+      case EyeVoiceIntentType.torchOff:
+        if (_torch) await _toggleTorch();
+        await SpeechService.instance.speak(
+          s.pick('Tochi imezimwa.', 'Flashlight is off.'),
+          force: true,
+        );
+        break;
+      case EyeVoiceIntentType.torchToggle:
+        await _toggleTorch();
+        break;
+      case EyeVoiceIntentType.describe:
+        if (!mounted) return;
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => const DescribeScreen(autoStart: true),
+          ),
+        );
+        break;
+      case EyeVoiceIntentType.findObject:
+        if (!mounted) return;
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => DescribeScreen(
+              autoStart: true,
+              targetObject: intent.argument,
+            ),
+          ),
+        );
+        break;
+      case EyeVoiceIntentType.ask:
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const AskScreen()),
+        );
+        break;
+      case EyeVoiceIntentType.goHome:
+        if (mounted) Navigator.of(context).maybePop();
+        break;
+      case EyeVoiceIntentType.visualQuestion:
+        final q = intent.argument?.trim() ?? '';
+        if (q.isEmpty) {
+          await _read();
+          return;
+        }
+        final controller = _camera;
+        if (controller == null || !controller.value.isInitialized || _busy) {
+          return;
+        }
+        setState(() => _busy = true);
+        try {
+          final picture = await controller.takePicture();
+          final bytes = await picture.readAsBytes();
+          final result = await GeminiService.askAboutImage(bytes, q);
+          if (!mounted) return;
+          if (result.isOk && result.text != null) {
+            setState(() {
+              _text = result.text;
+              _busy = false;
+            });
+            await SpeechService.instance.speak(result.text!, force: true);
+          } else {
+            setState(() => _busy = false);
+            await SpeechService.instance.speak(
+              s.aiError(result.errorCode),
+              force: true,
+            );
+          }
+        } catch (_) {
+          if (mounted) setState(() => _busy = false);
+        }
+        break;
+      default:
+        break;
     }
   }
 
@@ -228,6 +327,7 @@ class _ReadScreenState extends State<ReadScreen> {
                   ),
                 ),
               ),
+              EyeVoiceCommandBar(onIntent: _handleVoiceIntent),
             ],
           );
         },

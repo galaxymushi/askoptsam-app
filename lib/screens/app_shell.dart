@@ -35,8 +35,7 @@ class AppShellState extends State<AppShell>
   @override
   Future<void> onOpenEyeNavigate({String? targetObject}) async {
     if (!mounted) return;
-    setState(() => _index = 1);
-    SpeechService.instance.isEyeTabActive = true;
+    setTab(1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _eyeKey.currentState?.openCamera(
         EyeCameraAction.elezea,
@@ -49,14 +48,43 @@ class AppShellState extends State<AppShell>
   @override
   Future<void> onOpenEyeRead() async {
     if (!mounted) return;
-    setState(() => _index = 1);
-    SpeechService.instance.isEyeTabActive = true;
+    setTab(1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _eyeKey.currentState?.openCamera(
         EyeCameraAction.soma,
         autoStart: true,
       );
     });
+  }
+
+  @override
+  Future<void> onOpenEyeAsk() async {
+    if (!mounted) return;
+    setTab(1);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _eyeKey.currentState?.openCamera(
+        EyeCameraAction.uliza,
+        autoStart: true,
+      );
+    });
+  }
+
+  @override
+  Future<void> onOpenSettings() async {
+    if (!mounted) return;
+    setTab(3);
+  }
+
+  @override
+  Future<void> onOpenLibrary() async {
+    if (!mounted) return;
+    setTab(2);
+  }
+
+  @override
+  Future<void> onOpenChat() async {
+    if (!mounted) return;
+    setTab(0);
   }
 
   @override
@@ -128,7 +156,7 @@ class AppShellState extends State<AppShell>
         _eyeKey.currentState?.onTabDeactivated();
         SpeechService.instance.stop();
       }
-      VoiceConciergeService.instance.setPassiveWakeAllowed(index == 0);
+      VoiceConciergeService.instance.setPassiveWakeAllowed(true);
     }
 
     if (index == 2) _libraryKey.currentState?.reload();
@@ -346,8 +374,31 @@ class _PersistentUpdateBottomBar extends StatelessWidget {
   }
 }
 
-class _VoiceConciergeOverlay extends StatelessWidget {
+class _VoiceConciergeOverlay extends StatefulWidget {
   const _VoiceConciergeOverlay();
+
+  @override
+  State<_VoiceConciergeOverlay> createState() => _VoiceConciergeOverlayState();
+}
+
+class _VoiceConciergeOverlayState extends State<_VoiceConciergeOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animController;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -356,10 +407,10 @@ class _VoiceConciergeOverlay extends StatelessWidget {
     final isSw = t.language == 'sw';
 
     return Material(
-      color: Colors.black.withValues(alpha: 0.88),
+      color: Colors.black.withValues(alpha: 0.90),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -367,31 +418,36 @@ class _VoiceConciergeOverlay extends StatelessWidget {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
+                      horizontal: 14,
+                      vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00C853),
+                      color: AppColors.primary,
                       borderRadius: BorderRadius.circular(999),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.4),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
-                    child: Row(
+                    child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.record_voice_over_rounded,
+                        Icon(
+                          Icons.auto_awesome_rounded,
                           color: Colors.white,
                           size: 18,
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(width: 8),
                         Text(
-                          isSw
-                              ? 'GEMINI LIVE • MSAIDIZI WA SAUTI'
-                              : 'GEMINI LIVE • VOICE CONCIERGE',
-                          style: const TextStyle(
+                          'AskOptSam AI',
+                          style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 0.6,
+                            letterSpacing: 0.8,
                           ),
                         ),
                       ],
@@ -414,10 +470,12 @@ class _VoiceConciergeOverlay extends StatelessWidget {
                 valueListenable: concierge.state,
                 builder: (context, mode, _) {
                   final isListening = mode == ConciergeState.listening;
+                  final isSpeaking = mode == ConciergeState.speaking;
+
                   return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      if (mode == ConciergeState.speaking) {
-                        // Barge-in: interrupt AI speech and listen immediately!
+                      if (isSpeaking) {
                         concierge.bargeInAndListen();
                       } else if (isListening &&
                           concierge.lastHeard.value.trim().isNotEmpty) {
@@ -427,49 +485,68 @@ class _VoiceConciergeOverlay extends StatelessWidget {
                       }
                     },
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 118,
-                          height: 118,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isListening
-                                ? const Color(0xFF00C853)
-                                : AppColors.primary,
-                            boxShadow: [
-                              BoxShadow(
-                                color: (isListening
-                                        ? const Color(0xFF00C853)
-                                        : AppColors.primary)
-                                    .withValues(alpha: 0.45),
-                                blurRadius: 28,
-                                spreadRadius: 6,
+                        AnimatedBuilder(
+                          animation: _animController,
+                          builder: (context, _) {
+                            final pulse = _animController.value;
+                            return Container(
+                              height: 100,
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: List.generate(15, (index) {
+                                  final offset = (index - 7).abs() / 7.0;
+                                  final activeHeight = isListening
+                                      ? (20 + (1.0 - offset) * 55 * (0.6 + 0.4 * pulse))
+                                      : (isSpeaking
+                                          ? (16 + (1.0 - offset) * 40 * (0.5 + 0.5 * (1 - pulse)))
+                                          : 12.0);
+                                  return AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                                    width: 4.5,
+                                    height: activeHeight,
+                                    decoration: BoxDecoration(
+                                      color: isListening
+                                          ? const Color(0xFF69F0AE)
+                                          : (isSpeaking
+                                              ? const Color(0xFF90CAF9)
+                                              : Colors.white38),
+                                      borderRadius: BorderRadius.circular(999),
+                                      boxShadow: isListening
+                                          ? [
+                                              BoxShadow(
+                                                color: const Color(0xFF00C853)
+                                                    .withValues(alpha: 0.5),
+                                                blurRadius: 8,
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                  );
+                                }),
                               ),
-                            ],
-                          ),
-                          child: Icon(
-                            isListening
-                                ? Icons.mic_rounded
-                                : Icons.graphic_eq_rounded,
-                            color: Colors.white,
-                            size: 56,
-                          ),
+                            );
+                          },
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         Text(
-                          mode == ConciergeState.speaking
+                          isSpeaking
                               ? (isSw
-                                  ? 'Gusa duara kukatisha na kuongea'
-                                  : 'Tap orb to interrupt and speak')
+                                  ? 'Gusa popote kukatisha na kuongea'
+                                  : 'Tap anywhere to interrupt and speak')
                               : (isSw
                                   ? 'Inasikiliza sauti yako...'
                                   : 'Listening to your voice...'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white70,
-                            fontSize: 13.5,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
                           ),
                         ),
                       ],
@@ -505,7 +582,7 @@ class _VoiceConciergeOverlay extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFF00C853),
+                        color: const Color(0xFF69F0AE),
                         width: 1.5,
                       ),
                     ),
@@ -523,11 +600,11 @@ class _VoiceConciergeOverlay extends StatelessWidget {
               ),
               const Spacer(),
               SizedBox(
-                height: 66,
+                height: 64,
                 child: ElevatedButton.icon(
                   onPressed: () => concierge.handleSpokenCommand('aEye'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00C853),
+                    backgroundColor: const Color(0xFF1E88E5),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
@@ -536,7 +613,7 @@ class _VoiceConciergeOverlay extends StatelessWidget {
                   icon: const Icon(Icons.visibility_rounded, size: 28),
                   label: Text(
                     isSw
-                        ? 'Nenda aEye (Kamera Kunielekeza)'
+                        ? 'Nenda aEye (Kamera)'
                         : 'Go to aEye (Camera Navigation)',
                     style: const TextStyle(
                       fontSize: 18,
@@ -547,7 +624,7 @@ class _VoiceConciergeOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 64,
+                height: 62,
                 child: ElevatedButton.icon(
                   onPressed: () => concierge.handleSpokenCommand('uliza swali'),
                   style: ElevatedButton.styleFrom(
@@ -560,8 +637,8 @@ class _VoiceConciergeOverlay extends StatelessWidget {
                   icon: const Icon(Icons.question_answer_rounded, size: 26),
                   label: Text(
                     isSw
-                        ? 'Uliza AskOptSam Swali kwa Sauti'
-                        : 'Ask AskOptSam a Question by Voice',
+                        ? 'Uliza AskOptSam Swali'
+                        : 'Ask AskOptSam a Question',
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -571,19 +648,19 @@ class _VoiceConciergeOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 58,
+                height: 56,
                 child: OutlinedButton.icon(
                   onPressed: concierge.cancelSession,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54, width: 2),
+                    side: const BorderSide(color: Colors.white38, width: 1.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
                   ),
                   icon: const Icon(Icons.stop_circle_outlined, size: 24),
                   label: Text(
-                    isSw ? 'Simamisha Sauti' : 'Stop Voice Concierge',
+                    isSw ? 'Simamisha' : 'Stop',
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,

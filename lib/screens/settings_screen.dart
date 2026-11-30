@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../l10n.dart';
@@ -122,6 +123,30 @@ class SettingsScreen extends StatelessWidget {
               icon: Icons.info_outline_rounded,
               title: t.get('about'),
               onTap: () => open(const AboutScreen()),
+            ),
+            SettingsTile(
+              icon: Icons.favorite_rounded,
+              iconColor: const Color(0xFFE91E63),
+              title: t.get('donation'),
+              subtitle: 'optsamtz@gmail.com',
+              onTap: () async {
+                await Clipboard.setData(
+                  const ClipboardData(text: 'optsamtz@gmail.com'),
+                );
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t.get('donationToast')),
+                      behavior: SnackBarBehavior.floating,
+                      action: SnackBarAction(
+                        label: 'OK',
+                        textColor: Colors.white,
+                        onPressed: () {},
+                      ),
+                    ),
+                  );
+                }
+              },
             ),
             const SizedBox(height: 18),
             OutlinePillButton(

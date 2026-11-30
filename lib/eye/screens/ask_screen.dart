@@ -13,6 +13,9 @@ import '../widgets/accessible_scaffold.dart';
 import '../widgets/camera_shell.dart';
 import '../widgets/eye_camera.dart';
 import '../widgets/eye_ui.dart';
+import '../widgets/eye_voice_bar.dart';
+import 'describe_screen.dart';
+import 'read_screen.dart';
 import 'settings_screen.dart';
 
 class AskScreen extends StatefulWidget {
@@ -183,6 +186,58 @@ class _AskScreenState extends State<AskScreen> {
     });
   }
 
+  Future<void> _handleVoiceIntent(EyeVoiceIntent intent) async {
+    switch (intent.type) {
+      case EyeVoiceIntentType.ask:
+        await _toggleListening();
+        break;
+      case EyeVoiceIntentType.repeat:
+        if (_answer != null) {
+          await SpeechService.instance.speak(_answer!, force: true);
+        }
+        break;
+      case EyeVoiceIntentType.describe:
+        if (!mounted) return;
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => const DescribeScreen(autoStart: true),
+          ),
+        );
+        break;
+      case EyeVoiceIntentType.findObject:
+        if (!mounted) return;
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => DescribeScreen(
+              autoStart: true,
+              targetObject: intent.argument,
+            ),
+          ),
+        );
+        break;
+      case EyeVoiceIntentType.read:
+        if (!mounted) return;
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => const ReadScreen(autoStart: true),
+          ),
+        );
+        break;
+      case EyeVoiceIntentType.goHome:
+        if (mounted) Navigator.of(context).maybePop();
+        break;
+      case EyeVoiceIntentType.visualQuestion:
+        final q = intent.argument?.trim() ?? '';
+        if (q.isNotEmpty) {
+          _questionController.text = q;
+          await _ask();
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -341,6 +396,7 @@ class _AskScreenState extends State<AskScreen> {
                   ),
                 ),
               ],
+              EyeVoiceCommandBar(onIntent: _handleVoiceIntent),
             ],
           );
         },

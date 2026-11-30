@@ -2,12 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:asksam/eye/services/gemini_service.dart';
+import 'package:asksam/eye/widgets/eye_voice_bar.dart';
 import 'package:asksam/services/voice_concierge_service.dart';
 
 class _FakeNavigator implements ConciergeNavigator {
   String lang = 'sw';
   int eyeNavigateCalls = 0;
   int eyeReadCalls = 0;
+  int eyeAskCalls = 0;
+  int settingsCalls = 0;
+  int libraryCalls = 0;
+  int chatCalls = 0;
   String? lastTargetObject;
   final List<String> askedQuestions = [];
 
@@ -23,6 +28,26 @@ class _FakeNavigator implements ConciergeNavigator {
   @override
   Future<void> onOpenEyeRead() async {
     eyeReadCalls++;
+  }
+
+  @override
+  Future<void> onOpenEyeAsk() async {
+    eyeAskCalls++;
+  }
+
+  @override
+  Future<void> onOpenSettings() async {
+    settingsCalls++;
+  }
+
+  @override
+  Future<void> onOpenLibrary() async {
+    libraryCalls++;
+  }
+
+  @override
+  Future<void> onOpenChat() async {
+    chatCalls++;
   }
 
   @override
@@ -54,6 +79,9 @@ void main() {
     expect(VoiceConciergeService.isWakePhrase('asko sam'), isTrue);
     expect(VoiceConciergeService.isWakePhrase('hey sam'), isTrue);
     expect(VoiceConciergeService.isWakePhrase('Habari AskOptSam'), isTrue);
+    expect(VoiceConciergeService.isWakePhrase('habari yako askoptsam'), isTrue);
+    expect(VoiceConciergeService.isWakePhrase('askop sam'), isTrue);
+    expect(VoiceConciergeService.isWakePhrase('ayi'), isTrue);
     // Must NEVER false-trigger on normal Swahili words or background talk
     expect(VoiceConciergeService.isWakePhrase('habari za asubuhi'), isFalse);
     expect(VoiceConciergeService.isWakePhrase('habari samahani kaka'), isFalse);
@@ -83,6 +111,18 @@ void main() {
       ConciergeAction.openEyeNavigate,
     );
     expect(
+      VoiceConciergeService.classifyCommand('nipeleke aeye').action,
+      ConciergeAction.openEyeNavigate,
+    );
+    expect(
+      VoiceConciergeService.classifyCommand('fungua a eye').action,
+      ConciergeAction.openEyeNavigate,
+    );
+    expect(
+      VoiceConciergeService.classifyCommand('nataka kwenda aeye').action,
+      ConciergeAction.openEyeNavigate,
+    );
+    expect(
       VoiceConciergeService.classifyCommand('Fungua kamera niongoze').action,
       ConciergeAction.openEyeNavigate,
     );
@@ -105,6 +145,19 @@ void main() {
     expect(
       VoiceConciergeService.classifyCommand('I have a question').action,
       ConciergeAction.promptForQuestion,
+    );
+
+    expect(
+      VoiceConciergeService.classifyCommand('fungua mipangilio').action,
+      ConciergeAction.openSettings,
+    );
+    expect(
+      VoiceConciergeService.classifyCommand('fungua maktaba').action,
+      ConciergeAction.openLibrary,
+    );
+    expect(
+      VoiceConciergeService.classifyCommand('rudi mazungumzo').action,
+      ConciergeAction.openChat,
     );
 
     final directSw = VoiceConciergeService.classifyCommand(
@@ -153,5 +206,41 @@ void main() {
     expect(GeminiService.indicatesLowLight('Kuna giza sana chumbani.'), isTrue);
     expect(GeminiService.indicatesLowLight('The room is too dark to see.'), isTrue);
     expect(GeminiService.indicatesLowLight('Njia mbele yako iko wazi.'), isFalse);
+  });
+
+  test('extractActionFromReply parses and strips [ACTION:...] tags', () {
+    final nav = VoiceConciergeService.extractActionFromReply(
+      'Sawa, nafungua kamera ya aEye sasa. [ACTION:OPEN_EYE_NAVIGATE]',
+    );
+    expect(nav.spokenText, 'Sawa, nafungua kamera ya aEye sasa.');
+    expect(nav.action?.action, ConciergeAction.openEyeNavigate);
+
+    final find = VoiceConciergeService.extractActionFromReply(
+      'Natafuta mlango sasa hivi. [ACTION:FIND:mlango]',
+    );
+    expect(find.spokenText, 'Natafuta mlango sasa hivi.');
+    expect(find.action?.action, ConciergeAction.openEyeNavigate);
+    expect(find.action?.targetObject, 'mlango');
+
+    final plain = VoiceConciergeService.extractActionFromReply(
+      'Macho yanawasha mara nyingi kwa sababu ya ukavu. Je, yanatoka machozi?',
+    );
+    expect(plain.action, isNull);
+  });
+
+  test('parseEyeVoiceCommand handles hands-free blind commands', () {
+    expect(parseEyeVoiceCommand('washa tochi').type, EyeVoiceIntentType.torchOn);
+    expect(parseEyeVoiceCommand('zima tochi').type, EyeVoiceIntentType.torchOff);
+    expect(parseEyeVoiceCommand('ongeza kasi').type, EyeVoiceIntentType.faster);
+    expect(parseEyeVoiceCommand('punguza kasi').type, EyeVoiceIntentType.slower);
+    expect(parseEyeVoiceCommand('elezea tena').type, EyeVoiceIntentType.describe);
+    expect(parseEyeVoiceCommand('rudia').type, EyeVoiceIntentType.repeat);
+    expect(parseEyeVoiceCommand('rudi nyumbani').type, EyeVoiceIntentType.goHome);
+    final find = parseEyeVoiceCommand('tafuta ufunguo');
+    expect(find.type, EyeVoiceIntentType.findObject);
+    expect(find.argument, 'ufunguo');
+    final q = parseEyeVoiceCommand('hii dawa inaisha lini');
+    expect(q.type, EyeVoiceIntentType.visualQuestion);
+    expect(q.argument, 'hii dawa inaisha lini');
   });
 }

@@ -8,6 +8,7 @@ import '../widgets/accessible_scaffold.dart';
 import '../widgets/big_button.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/eye_ui.dart';
+import '../widgets/eye_voice_bar.dart';
 import '../widgets/semantic_control.dart';
 import 'ask_screen.dart';
 import 'describe_screen.dart';
@@ -41,6 +42,34 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => screen),
     );
+  }
+
+  Future<void> _handleVoiceIntent(EyeVoiceIntent intent) async {
+    switch (intent.type) {
+      case EyeVoiceIntentType.read:
+        _open(const ReadScreen(autoStart: true));
+        break;
+      case EyeVoiceIntentType.ask:
+        _open(const AskScreen());
+        break;
+      case EyeVoiceIntentType.findObject:
+        _open(
+          DescribeScreen(
+            autoStart: true,
+            targetObject: intent.argument,
+          ),
+        );
+        break;
+      case EyeVoiceIntentType.describe:
+      case EyeVoiceIntentType.visualQuestion:
+        _open(const DescribeScreen(autoStart: true));
+        break;
+      case EyeVoiceIntentType.repeat:
+        await SpeechService.instance.speak(_settings.strings.homeSpeak, force: true);
+        break;
+      default:
+        break;
+    }
   }
 
   @override
@@ -98,6 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon:
                       _settings.autoSpeak ? Icons.volume_up : Icons.volume_off,
                 ),
+                EyeVoiceCommandBar(onIntent: _handleVoiceIntent),
               ],
             );
           },

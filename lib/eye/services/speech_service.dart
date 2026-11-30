@@ -61,10 +61,10 @@ class SpeechService {
   }
 
   Future<void> setRate(double rate) async {
+    await GeminiVoice.instance.setPlaybackRate(0.5 + rate);
     if (!_ready) return;
     try {
       await _tts.setSpeechRate(rate);
-      await GeminiVoice.instance.setPlaybackRate(rate);
     } catch (error) {
       debugPrint('Could not change speech rate: $error');
     }

@@ -236,6 +236,9 @@ class Strings {
     'smartGlasses': 'Smart Glasses',
     'smartGlassesReady': 'Glasses Ready',
     'smartGlassesConnected': 'Connected via Bluetooth (BLE)',
+    'donation': 'Support / Donation',
+    'donationSubtitle': 'Contribute to Optsam Eye Care via optsamtz@gmail.com',
+    'donationToast': 'Email optsamtz@gmail.com copied to clipboard',
   };
 
   static const _sw = <String, String>{
@@ -460,6 +463,9 @@ class Strings {
     'smartGlasses': 'Miwani Janja',
     'smartGlassesReady': 'Miwani Tayari',
     'smartGlassesConnected': 'Imeunganishwa kwa Bluetooth (BLE)',
+    'donation': 'Toa Mchango / Donation',
+    'donationSubtitle': 'Changia Optsam Eye Care kupitia optsamtz@gmail.com',
+    'donationToast': 'Barua pepe optsamtz@gmail.com imenakiliwa',
   };
 
   static const _all = {'en': _en, 'sw': _sw};

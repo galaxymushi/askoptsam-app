@@ -110,25 +110,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
             '${s.speechSpeed}: ${s.percent((50 + _speechRate * 100).round())}',
             style: theme.textTheme.bodyLarge,
           ),
-          Slider(
-            value: _speechRate,
-            min: 0.25,
-            max: 2.0,
-            divisions: 35,
-            label: '${(50 + _speechRate * 100).round()}%',
-            onChanged: (value) => setState(() => _speechRate = value),
-            onChangeEnd: (value) async {
-              await _settings.setSpeechRate(value);
-              await SpeechService.instance.setRate(value);
-              await SpeechService.instance.speak(
-                s.pick(
-                  'Hivi ndivyo nitakavyosema.',
-                  'This is how fast I will speak.',
+          Row(
+            children: [
+              IconButton.outlined(
+                tooltip: s.pick('Punguza kasi', 'Slower'),
+                onPressed: _speechRate <= 0.25
+                    ? null
+                    : () async {
+                        final next = (_speechRate - 0.25).clamp(0.25, 2.0);
+                        setState(() => _speechRate = next);
+                        await _settings.setSpeechRate(next);
+                        await SpeechService.instance.setRate(next);
+                        await SpeechService.instance.speak(
+                          s.pick(
+                            'Hivi ndivyo nitakavyosema.',
+                            'This is how fast I will speak.',
+                          ),
+                          force: true,
+                          urgent: true,
+                        );
+                      },
+                icon: const Icon(Icons.remove),
+              ),
+              Expanded(
+                child: Slider(
+                  value: _speechRate,
+                  min: 0.25,
+                  max: 2.0,
+                  divisions: 7,
+                  label: '${(50 + _speechRate * 100).round()}%',
+                  onChanged: (value) => setState(() => _speechRate = value),
+                  onChangeEnd: (value) async {
+                    await _settings.setSpeechRate(value);
+                    await SpeechService.instance.setRate(value);
+                    await SpeechService.instance.speak(
+                      s.pick(
+                        'Hivi ndivyo nitakavyosema.',
+                        'This is how fast I will speak.',
+                      ),
+                      force: true,
+                      urgent: true,
+                    );
+                  },
                 ),
-                force: true,
-                urgent: true,
-              );
-            },
+              ),
+              IconButton.outlined(
+                tooltip: s.pick('Ongeza kasi', 'Faster'),
+                onPressed: _speechRate >= 2.0
+                    ? null
+                    : () async {
+                        final next = (_speechRate + 0.25).clamp(0.25, 2.0);
+                        setState(() => _speechRate = next);
+                        await _settings.setSpeechRate(next);
+                        await SpeechService.instance.setRate(next);
+                        await SpeechService.instance.speak(
+                          s.pick(
+                            'Hivi ndivyo nitakavyosema.',
+                            'This is how fast I will speak.',
+                          ),
+                          force: true,
+                          urgent: true,
+                        );
+                      },
+                icon: const Icon(Icons.add),
+              ),
+            ],
           ),
           Text(s.speedHelp, style: muted),
           SwitchListTile.adaptive(

@@ -2,6 +2,37 @@
 
 All notable changes to **AskOptSam** are documented in this file.
 
+## [2.4.21] - 2026-11-30
+
+### Added
+- **`EyeVoiceCommandBar` (new `lib/eye/widgets/eye_voice_bar.dart`)**:
+  - A large, accessible on-screen voice-command button inside every aEye camera
+    screen so blind and low-vision users can drive the camera hands-free.
+  - `parseEyeVoiceCommand` classifies Kiswahili and English speech into 16
+    intents: torch on/off/toggle, auto-describe on/off/toggle, faster/slower,
+    repeat, go home, find object, read, ask, describe, and visual question —
+    with whole-word matching so `rudia` (repeat) never collides with `rudi`
+    (go back).
+- **`ConciergeNavigator` action routing**: the voice concierge can now open
+  `aEye` navigate / read / ask, Settings, Library, and Chat directly from a
+  spoken command, with `app_shell.dart` wiring each action to the right tab and
+  `EyeCameraAction`.
+- **`[ACTION:...]` reply tags**: `extractActionFromReply` parses a single
+  trailing action tag emitted by the LLM (e.g. `[ACTION:FIND:mlango]`) and
+  strips it from the spoken reply, so voice mode can speak the answer and then
+  act on it.
+- **Support / Donation tile** in Settings (bilingual EN/SW) that copies
+  `optsamtz@gmail.com` to the clipboard.
+
+### Fixed
+- **Passive wake-word listening** is now allowed on every tab
+  (`setPassiveWakeAllowed(true)`) instead of only the chat tab, so saying
+  "Eye" / "aEye" / "AskOptSam" wakes the assistant from anywhere in the app.
+- **Voice test coverage**: `test/voice_concierge_test.dart` grew to cover wake
+  phrases, wake-prefix stripping, command classification, navigator routing,
+  low-light detection, `[ACTION:]` parsing, and hands-free Eye voice commands
+  (59 tests passing).
+
 ## [2.4.7] - 2026-11-08
 
 ### Added
