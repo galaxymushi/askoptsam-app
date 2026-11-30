@@ -2,6 +2,15 @@
 
 All notable changes to **AskOptSam** are documented in this file.
 
+## [2.4.22] - 2026-11-30
+
+### Changed
+- **Maktaba (Library) content refreshed to current 2025-2026 evidence**:
+  - **Blue light fact** corrected: no scientific evidence that screen blue light damages eyes (AAO, Cochrane 2020 review); blue-light blocking glasses do not reduce digital eye strain. The real issues are night brightness, close proximity and reduced blinking. Removed the recommendation to buy blue-filter lenses.
+  - **Childhood myopia fact** expanded with modern control treatments now standard of care (IMI 2025 / WSPOS 2025): low-dose atropine 0.01–0.05%, orthokeratology, MiSight dual-focus lenses — plus the global projection that nearly half the world will be myopic by 2050.
+  - **Glaucoma fact** now lists SLT laser therapy as current first-line treatment for open-angle glaucoma (LiGHT trial / NICE guidance).
+  - 59 tests still passing; `flutter analyze` clean.
+
 ## [2.4.21] - 2026-11-30
 
 ### Added
